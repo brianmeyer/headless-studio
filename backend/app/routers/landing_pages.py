@@ -12,6 +12,7 @@ from uuid import UUID
 from fastapi import APIRouter, Form, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
+from postgrest.exceptions import APIError
 
 from app.utils.supabase_client import get_supabase_client
 
@@ -97,45 +98,30 @@ async def handle_signup(
     Validates email, stores signup, and shows thank you page with samples.
     """
     try:
-        client = get_supabase_client()
-
         # Basic email validation
         if not email or "@" not in email or "." not in email:
             raise HTTPException(status_code=400, detail="Invalid email address")
 
         email = email.lower().strip()
+        client = get_supabase_client()
 
         # Fetch opportunity
         result = (
             client.table("opportunities")
-            .select("id, title, samples, signups")
+            .select("title, samples")
             .eq("id", str(opportunity_id))
-            .single()
             .execute()
         )
 
         if not result.data:
             raise HTTPException(status_code=404, detail="Opportunity not found")
 
-        opp = result.data
+        opp = result.data[0]
 
-        # Check for duplicate signup
-        existing = (
-            client.table("smoke_test_signups")
-            .select("id")
-            .eq("opportunity_id", str(opportunity_id))
-            .eq("email", email)
-            .execute()
-        )
-
-        is_new_signup = not existing.data
-
-        if is_new_signup:
-            # Get request metadata
-            user_agent = request.headers.get("user-agent", "")
-            referrer = request.headers.get("referer", "")
-
-            # Insert signup
+        user_agent = request.headers.get("user-agent", "")
+        referrer = request.headers.get("referer", "")
+        is_new_signup = True
+        try:
             client.table("smoke_test_signups").insert(
                 {
                     "opportunity_id": str(opportunity_id),
@@ -146,12 +132,20 @@ async def handle_signup(
                     "samples_delivered": True,
                 }
             ).execute()
+        except APIError as error:
+            if error.code != "23505":
+                raise
+            is_new_signup = False
 
-            # Increment signup counter
-            new_signups = (opp.get("signups") or 0) + 1
-            client.table("opportunities").update({"signups": new_signups}).eq(
-                "id", str(opportunity_id)
-            ).execute()
+        if is_new_signup:
+            try:
+                client.rpc(
+                    "increment_opportunity_signups", {"opp_id": str(opportunity_id)}
+                ).execute()
+            except Exception:
+                # The signup is already saved. Still show the samples and avoid a
+                # retry because the counter update may have committed before a timeout.
+                logger.exception("Could not increment signup count for opportunity %s", opportunity_id)
 
             # Log the signup
             client.table("system_logs").insert(
