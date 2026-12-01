@@ -1,8 +1,13 @@
 BEGIN;
 
--- Block signup writes during cleanup and index creation while allowing reads.
--- CREATE INDEX CONCURRENTLY cannot run in this transaction and would leave a gap
--- where another duplicate could be inserted after cleanup.
+SET LOCAL lock_timeout = '5s';
+SET LOCAL statement_timeout = '60s';
+
+-- The small smoke_test_signups table holds landing-page signups. This lock blocks
+-- writes during deduplication and the index build while allowing reads.
+-- CREATE INDEX CONCURRENTLY cannot run inside a transaction block. Running it
+-- outside the transaction would allow new duplicates between cleanup and index
+-- creation, which could cause the index build to fail.
 LOCK TABLE public.smoke_test_signups IN SHARE ROW EXCLUSIVE MODE;
 
 WITH ranked_signups AS (
