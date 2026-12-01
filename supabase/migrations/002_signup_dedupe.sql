@@ -18,6 +18,7 @@ WITH ranked_signups AS (
             ORDER BY created_at ASC NULLS LAST, id
         ) AS signup_rank
     FROM public.smoke_test_signups
+    WHERE opportunity_id IS NOT NULL
 )
 DELETE FROM public.smoke_test_signups AS signup
 USING ranked_signups

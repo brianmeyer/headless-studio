@@ -26,6 +26,7 @@ class FakeSupabase:
         self.rpc_calls = []
         self.insert_error = None
         self.rpc_error = None
+        self.log_error = None
 
     def table(self, name):
         return {
@@ -54,7 +55,12 @@ class FakeSupabase:
         return SimpleNamespace(execute=execute)
 
     def insert_log(self, row):
-        return SimpleNamespace(execute=lambda: self.logs.append(row))
+        def execute():
+            if self.log_error is not None:
+                raise self.log_error
+            self.logs.append(row)
+
+        return SimpleNamespace(execute=execute)
 
     def rpc(self, name, params):
         def execute():
@@ -135,6 +141,28 @@ def test_invalid_email_returns_400(client, supabase):
     assert supabase.rpc_calls == []
 
 
+@pytest.mark.parametrize(
+    "email",
+    [
+        pytest.param("a" * 249 + "@b.com", id="overlong"),
+        pytest.param("a@b.com\r\nBcc: x@y.com", id="crlf"),
+        pytest.param("a b@c.com", id="inner-space"),
+        pytest.param("a\x7f@b.com", id="control-character"),
+        pytest.param("@b.com", id="empty-local-part"),
+        pytest.param("a@b@c.com", id="multiple-at-signs"),
+        pytest.param("a.b@localhost", id="domain-without-dot"),
+    ],
+)
+def test_malformed_email_returns_400(client, supabase, email):
+    response = client.post(SIGNUP_URL, data={"email": email})
+
+    assert response.status_code == 400
+    assert response.json() == {"detail": "Invalid email address"}
+    assert supabase.signups == {}
+    assert supabase.rpc_calls == []
+    assert supabase.logs == []
+
+
 def test_missing_opportunity_returns_404(client, supabase):
     supabase.opportunities.clear()
 
@@ -160,6 +188,24 @@ def test_rpc_failure_keeps_signup_and_shows_samples(client, supabase, caplog):
     assert supabase.signup_count == 0
     assert len(supabase.logs) == 1
     assert "Could not increment signup count" in caplog.text
+
+
+def test_log_failure_keeps_signup_and_shows_samples(client, supabase, caplog):
+    supabase.log_error = APIError({"code": "57014", "message": "Query canceled"})
+
+    response = client.post(SIGNUP_URL, data={"email": EMAIL})
+    repeated = client.post(SIGNUP_URL, data={"email": EMAIL})
+
+    assert response.status_code == repeated.status_code == 200
+    assert response.template.name == "thank_you.html"
+    assert response.context["is_new"] is True
+    assert response.context["samples"] == SAMPLES
+    assert repeated.context["is_new"] is False
+    assert (OPPORTUNITY_ID, EMAIL) in supabase.signups
+    assert supabase.rpc_calls == [INCREMENT_CALL]
+    assert supabase.signup_count == 1
+    assert supabase.logs == []
+    assert "Could not write signup log" in caplog.text
 
 
 def test_non_duplicate_insert_error_returns_500(client, supabase):

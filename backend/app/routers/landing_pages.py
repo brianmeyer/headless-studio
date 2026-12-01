@@ -7,6 +7,7 @@ Note: Supabase Edge Functions cannot serve HTML (returns text/plain).
 
 import logging
 from typing import Any
+from unicodedata import category
 from uuid import UUID
 
 from fastapi import APIRouter, Form, HTTPException, Request, Response
@@ -98,11 +99,17 @@ async def handle_signup(
     Validates email, stores signup, and shows thank you page with samples.
     """
     try:
-        # Basic email validation
-        if not email or "@" not in email or "." not in email:
+        email = email.strip().lower()
+        local_part, _, domain = email.partition("@")
+        if (
+            len(email) > 254
+            or email.count("@") != 1
+            or not local_part
+            or "." not in domain
+            or any(char.isspace() or category(char) == "Cc" for char in email)
+        ):
             raise HTTPException(status_code=400, detail="Invalid email address")
 
-        email = email.lower().strip()
         client = get_supabase_client()
 
         # Fetch opportunity
@@ -147,17 +154,19 @@ async def handle_signup(
                 # retry because the counter update may have committed before a timeout.
                 logger.exception("Could not increment signup count for opportunity %s", opportunity_id)
 
-            # Log the signup
-            client.table("system_logs").insert(
-                {
-                    "log_type": "workflow",
-                    "workflow_name": "signup",
-                    "message": f"New signup for: {opp['title']}",
-                    "details": {"email_domain": email.split("@")[1], "is_new": True},
-                    "severity": "info",
-                    "opportunity_id": str(opportunity_id),
-                }
-            ).execute()
+            try:
+                client.table("system_logs").insert(
+                    {
+                        "log_type": "workflow",
+                        "workflow_name": "signup",
+                        "message": f"New signup for: {opp['title']}",
+                        "details": {"email_domain": domain, "is_new": True},
+                        "severity": "info",
+                        "opportunity_id": str(opportunity_id),
+                    }
+                ).execute()
+            except Exception:
+                logger.exception("Could not write signup log for opportunity %s", opportunity_id)
 
         # Get samples for thank you page
         samples = opp.get("samples") or []
