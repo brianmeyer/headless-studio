@@ -145,12 +145,16 @@ def test_invalid_email_returns_400(client, supabase):
     "email",
     [
         pytest.param("a" * 249 + "@b.com", id="overlong"),
-        pytest.param("a@b.com\r\nBcc: x@y.com", id="crlf"),
+        pytest.param("a@b.com\r\nBcc:x", id="crlf"),
         pytest.param("a b@c.com", id="inner-space"),
         pytest.param("a\x7f@b.com", id="control-character"),
         pytest.param("@b.com", id="empty-local-part"),
         pytest.param("a@b@c.com", id="multiple-at-signs"),
         pytest.param("a.b@localhost", id="domain-without-dot"),
+        pytest.param("a@.com", id="empty-domain-label"),
+        pytest.param("a@b..com", id="consecutive-domain-dots"),
+        pytest.param("a@.b.com", id="leading-domain-dot"),
+        pytest.param("a@b.com.", id="trailing-domain-dot"),
     ],
 )
 def test_malformed_email_returns_400(client, supabase, email):
@@ -161,6 +165,16 @@ def test_malformed_email_returns_400(client, supabase, email):
     assert supabase.signups == {}
     assert supabase.rpc_calls == []
     assert supabase.logs == []
+
+
+def test_subdomain_email_is_accepted(client, supabase):
+    email = "x@mail.example.co.uk"
+
+    response = client.post(SIGNUP_URL, data={"email": email})
+
+    assert response.status_code == 200
+    assert (OPPORTUNITY_ID, email) in supabase.signups
+    assert supabase.rpc_calls == [INCREMENT_CALL]
 
 
 def test_missing_opportunity_returns_404(client, supabase):
