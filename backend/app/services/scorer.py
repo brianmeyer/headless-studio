@@ -18,7 +18,7 @@ Competition Scoring (from Gumroad scout):
 
 import logging
 import re
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from app.models.signals import RedditSignal
 

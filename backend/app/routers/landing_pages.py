@@ -80,8 +80,8 @@ async def landing_page(request: Request, opportunity_id: UUID) -> Response:
 
     except HTTPException:
         raise
-    except Exception as e:
-        logger.exception(f"Landing page error: {e}")
+    except Exception:
+        logger.exception("Landing page error")
         raise HTTPException(status_code=500, detail="Error loading landing page")
 
 
@@ -188,8 +188,8 @@ async def handle_signup(
 
     except HTTPException:
         raise
-    except Exception as e:
-        logger.exception(f"Signup error: {e}")
+    except Exception:
+        logger.exception("Signup error")
         raise HTTPException(status_code=500, detail="Error processing signup")
 
 
@@ -264,8 +264,8 @@ async def get_signups(opportunity_id: UUID) -> dict[str, Any]:
 
     except HTTPException:
         raise
-    except Exception as e:
-        logger.exception(f"Get signups error: {e}")
+    except Exception:
+        logger.exception("Get signups error")
         raise HTTPException(status_code=500, detail="Error fetching signups")
 
 
@@ -319,6 +319,6 @@ async def resend_samples(
 
     except HTTPException:
         raise
-    except Exception as e:
-        logger.exception(f"Resend samples error: {e}")
+    except Exception:
+        logger.exception("Resend samples error")
         raise HTTPException(status_code=500, detail="Error resending samples")

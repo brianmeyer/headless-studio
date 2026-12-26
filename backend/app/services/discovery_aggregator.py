@@ -34,11 +34,11 @@ from pydantic import BaseModel, Field
 
 from app.config import Settings
 from app.models.signals import RedditSignal
-from app.services.x_scout import XGrokScout, XSignal
+from app.services.gumroad_scout import CompetitionData, GumroadCompetitionScout
 from app.services.reddit_scout import RedditScout
-from app.services.trends_scout import TrendsScout
-from app.services.gumroad_scout import GumroadCompetitionScout, CompetitionData
 from app.services.scorer import OpportunityScorer
+from app.services.trends_scout import TrendsScout
+from app.services.x_scout import XGrokScout, XSignal
 from app.utils.supabase_client import get_supabase_client
 
 logger = logging.getLogger(__name__)
@@ -179,7 +179,7 @@ class DiscoveryAggregator:
                 logger.info(f"Found {len(x_signals)} X signals")
             except Exception as e:
                 logger.exception("X/Grok search failed")
-                errors.append(f"X search error: {str(e)}")
+                errors.append(f"X search error: {e!s}")
         else:
             logger.warning("X/Grok scout not configured - skipping")
             errors.append("X/Grok not configured (XAI_API_KEY missing)")
@@ -198,7 +198,7 @@ class DiscoveryAggregator:
                 logger.info(f"Found {len(all_reddit_signals)} Reddit signals")
             except Exception as e:
                 logger.warning(f"Reddit search failed (API may not be approved): {e}")
-                errors.append(f"Reddit search skipped: {str(e)}")
+                errors.append(f"Reddit search skipped: {e!s}")
         else:
             logger.info("Reddit scout not configured - skipping (API not approved)")
 

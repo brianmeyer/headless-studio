@@ -26,7 +26,8 @@ are high-value signals. Rising queries about coding or developer tools are not.
 
 import logging
 import signal
-from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FuturesTimeoutError
 from functools import wraps
 from typing import Any
 

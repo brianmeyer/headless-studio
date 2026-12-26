@@ -182,8 +182,8 @@ class XGrokScout:
 
             return unique_signals[:limit]
 
-        except Exception as e:
-            logger.exception(f"X search failed: {e}")
+        except Exception:
+            logger.exception("X search failed")
             return []
 
     async def _search_with_x_tool(
@@ -296,8 +296,8 @@ Return ONLY the JSON, no other text.
         except httpx.TimeoutException:
             logger.warning(f"xAI API timeout for query: {query}")
             return []
-        except Exception as e:
-            logger.exception(f"xAI API call failed: {e}")
+        except Exception:
+            logger.exception("xAI API call failed")
             # Try fallback
             return await self._fallback_chat_search(query, time_filter, topics)
 
@@ -355,8 +355,8 @@ Return a JSON response with tweets array containing:
                 content = data.get("choices", [{}])[0].get("message", {}).get("content", "")
                 return self._parse_grok_response(content, query, [])
 
-        except Exception as e:
-            logger.exception(f"Fallback search failed: {e}")
+        except Exception:
+            logger.exception("Fallback search failed")
             return []
 
     def _parse_grok_response(
@@ -570,7 +570,7 @@ Return as JSON:
                     }
 
         except Exception as e:
-            logger.exception(f"Signal analysis failed: {e}")
+            logger.exception("Signal analysis failed")
             return {"opportunities": [], "summary": f"Analysis error: {e}"}
 
     def get_search_queries(self, topics: list[str]) -> list[str]:
