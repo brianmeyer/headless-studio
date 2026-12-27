@@ -25,10 +25,8 @@ are high-value signals. Rising queries about coding or developer tools are not.
 """
 
 import logging
-import signal
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FuturesTimeoutError
-from functools import wraps
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -67,7 +65,7 @@ def _run_with_timeout(func, timeout_seconds: int, default_value):
                 logger.warning(f"pytrends call timed out after {timeout_seconds}s")
                 return default_value
             except Exception as e:
-                logger.warning(f"pytrends call failed: {e}")
+                logger.warning(f"pytrends call failed: {e}", exc_info=True)
                 return default_value
     return wrapper
 
@@ -113,7 +111,7 @@ class TrendsScout:
                 logger.warning("pytrends not installed. Install with: pip install pytrends")
                 return None
             except Exception as e:
-                logger.warning(f"Failed to initialize pytrends: {e}")
+                logger.warning(f"Failed to initialize pytrends: {e}", exc_info=True)
                 return None
         return self._pytrends
 
@@ -192,7 +190,7 @@ class TrendsScout:
             logger.warning(f"get_interest_over_time timed out after {PYTRENDS_TIMEOUT_SECONDS}s")
             return {kw: [] for kw in keywords[:5]}
         except Exception as e:
-            logger.warning(f"Failed to get interest over time: {e}")
+            logger.warning(f"Failed to get interest over time: {e}", exc_info=True)
             return {kw: [] for kw in keywords[:5]}
 
     def _fetch_related_queries_sync(self, keyword: str, geo: str) -> dict[str, list[str]]:
@@ -241,7 +239,7 @@ class TrendsScout:
             logger.warning(f"get_related_queries timed out after {PYTRENDS_TIMEOUT_SECONDS}s")
             return {"top": [], "rising": []}
         except Exception as e:
-            logger.warning(f"Failed to get related queries: {e}")
+            logger.warning(f"Failed to get related queries: {e}", exc_info=True)
             return {"top": [], "rising": []}
 
     def _fetch_related_topics_sync(self, keyword: str, geo: str) -> dict[str, list[str]]:
@@ -288,7 +286,7 @@ class TrendsScout:
             logger.warning(f"get_related_topics timed out after {PYTRENDS_TIMEOUT_SECONDS}s")
             return {"top": [], "rising": []}
         except Exception as e:
-            logger.warning(f"Failed to get related topics: {e}")
+            logger.warning(f"Failed to get related topics: {e}", exc_info=True)
             return {"top": [], "rising": []}
 
     def analyze_keyword(
@@ -346,7 +344,7 @@ class TrendsScout:
         if not interest_list:
             # Set rate limit backoff for 60 seconds
             self._rate_limit_until = time.time() + 60
-            logger.info(f"Trends returned empty, rate limiting for 60s")
+            logger.info("Trends returned empty, rate limiting for 60s")
 
         # Calculate average interest score
         if interest_list:
@@ -466,7 +464,10 @@ class TrendsScout:
                     })
 
             except Exception as e:
-                logger.warning(f"Failed to discover opportunities for {keyword}: {e}")
+                logger.warning(
+                    f"Failed to discover opportunities for {keyword}: {e}",
+                    exc_info=True,
+                )
                 continue
 
         return opportunities

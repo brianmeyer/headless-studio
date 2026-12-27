@@ -9,8 +9,8 @@ API Documentation: https://docs.x.ai/docs/guides/tools/search-tools
 
 import json
 import logging
-from datetime import datetime, timedelta
-from typing import Any
+from datetime import UTC, datetime, timedelta
+from typing import Any, ClassVar
 
 import httpx
 from pydantic import BaseModel, Field
@@ -62,7 +62,7 @@ class XGrokScout:
     MODEL = "grok-4-1-fast"  # Recommended model for search tools
 
     # Search query templates for finding product opportunities
-    SEARCH_TEMPLATES = [
+    SEARCH_TEMPLATES: ClassVar[list[str]] = [
         "{topic} need help",
         "{topic} frustrated",
         "{topic} wish there was",
@@ -96,7 +96,7 @@ class XGrokScout:
 
     def _get_date_range(self, time_filter: str) -> tuple[str, str]:
         """Convert time filter to ISO8601 date range for x_search."""
-        now = datetime.utcnow()
+        now = datetime.now(UTC).replace(tzinfo=None)
 
         if time_filter == "day":
             from_date = now - timedelta(days=1)
@@ -421,7 +421,7 @@ Return a JSON response with tweets array containing:
                     signals.append(signal)
 
                 except Exception as e:
-                    logger.warning(f"Failed to parse tweet: {e}")
+                    logger.warning(f"Failed to parse tweet: {e}", exc_info=True)
                     continue
 
         except json.JSONDecodeError as e:
@@ -455,13 +455,14 @@ Return a JSON response with tweets array containing:
                             text=f"[Tweet from @{username}]",
                             author_username=username,
                             engagement_score=0,
-                            created_at=datetime.utcnow(),
+                            created_at=datetime.now(UTC).replace(tzinfo=None),
                             url=url,
                             relevance_score=0.5,
                             keywords=[query],
                         )
                         signals.append(signal)
                 except Exception:
+                    logger.debug("Skipping unparseable citation URL", exc_info=True)
                     continue
 
         return signals

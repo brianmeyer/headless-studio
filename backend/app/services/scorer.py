@@ -118,7 +118,7 @@ class OpportunityScorer:
                 "total_signals": len(signals),
                 "avg_relevance": round(sum(s.relevance_score for s in signals) / len(signals), 2),
                 "total_engagement": sum(s.post_score + s.comment_count for s in signals),
-                "subreddits": list(set(s.subreddit for s in signals)),
+                "subreddits": list({s.subreddit for s in signals}),
                 "top_pain_points": self._aggregate_pain_points(signals),
                 "top_buying_signals": self._aggregate_buying_signals(signals),
             },
@@ -157,7 +157,7 @@ class OpportunityScorer:
             score += 5
 
         # Subreddit diversity (0-10)
-        unique_subreddits = len(set(s.subreddit for s in signals))
+        unique_subreddits = len({s.subreddit for s in signals})
         if unique_subreddits >= 5:
             score += 10
         elif unique_subreddits >= 3:
@@ -605,7 +605,7 @@ class OpportunityScorer:
                 "total_signals": total_signals,
                 "avg_relevance": round(sum(s.relevance_score for s in reddit_signals) / len(reddit_signals), 2) if reddit_signals else 0,
                 "total_engagement": sum(s.post_score + s.comment_count for s in reddit_signals) if reddit_signals else 0,
-                "subreddits": list(set(s.subreddit for s in reddit_signals)) if reddit_signals else [],
+                "subreddits": list({s.subreddit for s in reddit_signals}) if reddit_signals else [],
                 "top_pain_points": top_pain_points,
                 "top_buying_signals": top_buying_signals,
             },

@@ -27,7 +27,7 @@ NOT our target: developers, programmers, AI researchers, tech enthusiasts
 """
 
 import logging
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -197,7 +197,10 @@ class DiscoveryAggregator:
                     all_reddit_signals.extend(signals)
                 logger.info(f"Found {len(all_reddit_signals)} Reddit signals")
             except Exception as e:
-                logger.warning(f"Reddit search failed (API may not be approved): {e}")
+                logger.warning(
+                    f"Reddit search failed (API may not be approved): {e}",
+                    exc_info=True,
+                )
                 errors.append(f"Reddit search skipped: {e!s}")
         else:
             logger.info("Reddit scout not configured - skipping (API not approved)")
@@ -242,7 +245,10 @@ class DiscoveryAggregator:
                         logger.info(f"Trends score for '{topic}': {trend_score}")
                 except Exception as e:
                     # Trends failing should NEVER block discovery
-                    logger.warning(f"Trends lookup failed for {topic} (non-blocking): {e}")
+                    logger.warning(
+                        f"Trends lookup failed for {topic} (non-blocking): {e}",
+                        exc_info=True,
+                    )
 
             # === 4.5. Get Gumroad competition data ===
             competition_data: CompetitionData | None = None
@@ -253,7 +259,10 @@ class DiscoveryAggregator:
                     f"({competition_data.product_count} products)"
                 )
             except Exception as e:
-                logger.warning(f"Gumroad lookup failed for {topic} (non-blocking): {e}")
+                logger.warning(
+                    f"Gumroad lookup failed for {topic} (non-blocking): {e}",
+                    exc_info=True,
+                )
 
             # === 5. Score the signals ===
             score_result = self.scorer.score_unified_signals(
@@ -341,7 +350,7 @@ class DiscoveryAggregator:
         """
         try:
             client = get_supabase_client()
-            cutoff = datetime.utcnow() - timedelta(days=lookback_days)
+            cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=lookback_days)
             cutoff_str = cutoff.isoformat()
 
             # Check recent opportunities with same keyword
@@ -364,13 +373,10 @@ class DiscoveryAggregator:
                 .execute()
             )
 
-            if product_result.data:
-                return True
-
-            return False
+            return bool(product_result.data)
 
         except Exception as e:
-            logger.warning(f"Duplicate check failed: {e}")
+            logger.warning(f"Duplicate check failed: {e}", exc_info=True)
             return False  # Don't block on errors
 
     async def quick_search(
@@ -414,7 +420,7 @@ class DiscoveryAggregator:
                 trend_data = self.trends_scout.analyze_keyword(topic, full_analysis=False)
                 trend_score = trend_data.interest_score
             except Exception as e:
-                logger.debug(f"Trends unavailable for quick_search: {e}")
+                logger.debug(f"Trends unavailable for quick_search: {e}", exc_info=True)
 
         # Score
         score_result = self.scorer.score_unified_signals(
