@@ -14,7 +14,7 @@ Competition Scoring Logic:
 
 import logging
 import re
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import quote
 
@@ -91,7 +91,7 @@ class GumroadCompetitionScout:
         # Check cache
         if use_cache and cache_key in self._cache:
             cached = self._cache[cache_key]
-            cache_age = datetime.utcnow() - cached.scraped_at
+            cache_age = datetime.now(UTC).replace(tzinfo=None) - cached.scraped_at
             if cache_age < timedelta(hours=CACHE_DURATION_HOURS):
                 logger.debug(f"Using cached Gumroad data for '{keyword}'")
                 return cached
@@ -105,7 +105,7 @@ class GumroadCompetitionScout:
             return competition_data
 
         except Exception as e:
-            logger.warning(f"Gumroad search failed for '{keyword}': {e}")
+            logger.warning(f"Gumroad search failed for '{keyword}': {e}", exc_info=True)
             # Return default medium competition on error
             return CompetitionData(
                 keyword=keyword,
@@ -184,6 +184,7 @@ class GumroadCompetitionScout:
                             if product:
                                 products.append(product)
                         except Exception:
+                            logger.debug("Skipping unparseable Gumroad product", exc_info=True)
                             continue
 
                     if products:
@@ -195,7 +196,7 @@ class GumroadCompetitionScout:
             products = self._extract_from_html_regex(html, limit)
 
         except Exception as e:
-            logger.warning(f"Error parsing Gumroad HTML: {e}")
+            logger.warning(f"Error parsing Gumroad HTML: {e}", exc_info=True)
 
         return products
 

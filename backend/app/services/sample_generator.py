@@ -82,8 +82,8 @@ class SampleGenerator:
 
             return self._parse_response(response.choices[0].message.content)
 
-        except Exception as e:
-            logger.error(f"Failed to generate samples: {e}")
+        except Exception:
+            logger.exception("Failed to generate samples")
             # Return fallback samples
             return self._generate_fallback(title, product_type, num_samples)
 

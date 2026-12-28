@@ -75,8 +75,8 @@ class LandingPageGenerator:
 
             return self._parse_response(response.text)
 
-        except Exception as e:
-            logger.error(f"Failed to generate landing page copy: {e}")
+        except Exception:
+            logger.exception("Failed to generate landing page copy")
             # Return fallback copy
             return self._generate_fallback(title, description, product_type)
 
