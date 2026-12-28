@@ -106,6 +106,7 @@ async def handle_signup(
             or email.count("@") != 1
             or not local_part
             or "." not in domain
+            or any(not label for label in domain.split("."))
             or any(char.isspace() or category(char) == "Cc" for char in email)
         ):
             raise HTTPException(status_code=400, detail="Invalid email address")
