@@ -14,12 +14,12 @@ from app.models.signals import (
 )
 
 __all__ = [
+    "DiscoverySignal",
     "Opportunity",
     "OpportunityCreate",
     "OpportunityStatus",
     "OpportunityUpdate",
-    "ValidationMethod",
-    "DiscoverySignal",
     "OrganicSignals",
     "RedditSignal",
+    "ValidationMethod",
 ]

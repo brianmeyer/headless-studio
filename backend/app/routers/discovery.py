@@ -15,11 +15,11 @@ from pydantic import BaseModel
 from app.config import get_settings
 from app.models.opportunity import OpportunityCreate
 from app.models.signals import RedditSignal
-from app.services.reddit_scout import RedditScout, DEFAULT_SUBREDDITS
-from app.services.x_scout import XGrokScout, XSignal
-from app.services.scorer import OpportunityScorer
 from app.services.landing_page import LandingPageGenerator
+from app.services.reddit_scout import DEFAULT_SUBREDDITS, RedditScout
 from app.services.sample_generator import SampleGenerator
+from app.services.scorer import OpportunityScorer
+from app.services.x_scout import XGrokScout, XSignal
 from app.utils.supabase_client import get_supabase_client
 
 logger = logging.getLogger(__name__)

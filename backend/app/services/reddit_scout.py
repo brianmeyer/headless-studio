@@ -18,7 +18,7 @@ AVOID signals from developers, programmers, AI researchers (they'd build their o
 
 import logging
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import praw
@@ -194,7 +194,7 @@ class RedditScout:
                         signals.append(signal)
 
             except Exception as e:
-                logger.warning(f"Error scanning r/{subreddit_name}: {e}")
+                logger.warning(f"Error scanning r/{subreddit_name}: {e}", exc_info=True)
                 continue
 
         # Sort by relevance and limit results
@@ -248,7 +248,7 @@ class RedditScout:
                             signals.append(signal)
 
             except Exception as e:
-                logger.warning(f"Error searching for '{keyword}': {e}")
+                logger.warning(f"Error searching for '{keyword}': {e}", exc_info=True)
                 continue
 
         # Deduplicate by post_id
@@ -304,7 +304,7 @@ class RedditScout:
                             })
 
             except Exception as e:
-                logger.warning(f"Error getting trends from r/{subreddit_name}: {e}")
+                logger.warning(f"Error getting trends from r/{subreddit_name}: {e}", exc_info=True)
                 continue
 
         # Convert to list and sort by engagement
@@ -364,14 +364,14 @@ class RedditScout:
                 post_url=f"https://reddit.com{post.permalink}",
                 post_score=post.score,
                 comment_count=post.num_comments,
-                created_utc=datetime.fromtimestamp(post.created_utc, tz=timezone.utc),
+                created_utc=datetime.fromtimestamp(post.created_utc, tz=UTC),
                 pain_points=pain_points[:5],
                 buying_signals=buying_signals[:5],
                 questions=questions,
                 relevance_score=relevance,
             )
         except Exception as e:
-            logger.debug(f"Error extracting signal from post: {e}")
+            logger.debug(f"Error extracting signal from post: {e}", exc_info=True)
             return None
 
     def _calculate_relevance(
